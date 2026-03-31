@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>DevOps App</title>
+
+  <style>
+    body {
+      font-family: Arial;
+      background: #f4f6f9;
+      margin: 0;
+      padding: 30px;
+    }
+
+    h1 {
+      text-align: center;
+      color: #333;
+    }
+
+    .card {
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+    }
+
+    .form-group {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 15px;
+    }
+
+    input {
+      flex: 1;
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+    }
+
+    button {
+      padding: 10px 15px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .btn-add {
+      background: #28a745;
+      color: white;
+    }
+
+    .btn-delete {
+      background: #dc3545;
+      color: white;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th, td {
+      padding: 10px;
+      border-bottom: 1px solid #ddd;
+      text-align: left;
+    }
+
+    th {
+      background: #007bff;
+      color: white;
+    }
+
+    tr:hover {
+      background: #f1f1f1;
+    }
+
+    .about {
+      line-height: 1.6;
+    }
+  </style>
+</head>
+
+<body>
+
+<h1>DevOps Mini Project</h1>
+
+<div class="card about">
+  <h2>/about</h2>
+  <p><b>Họ tên:</b> BÙI VẠN ĐẠT</p>
+  <p><b>MSSV:</b> 2251220135</p>
+  <p><b>Lớp:</b> 22CT3</p>
+</div>
+
+<div class="card">
+  <h2>Thêm user</h2>
+
+  <div class="form-group">
+    <input id="name" placeholder="Tên">
+    <input id="email" placeholder="Email">
+    <input id="class" placeholder="Lớp">
+    <button class="btn-add" onclick="addUser()">Thêm</button>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Danh sách user</h2>
+
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Tên</th>
+        <th>Email</th>
+        <th>Lớp</th>
+        <th>Hành động</th>
+      </tr>
+    </thead>
+    <tbody id="list"></tbody>
+  </table>
+</div>
+
+<script>
+const API = "http://localhost:5000";
+
+// load users
+async function loadUsers() {
+  try {
+    const res = await fetch(API + "/users");
+
+    const text = await res.text(); // 🔥 đọc text trước
+    console.log("Response:", text);
+
+    if (!res.ok) {
+      throw new Error(text);
+    }
+
+    const data = JSON.parse(text); // parse sau
+
+    document.getElementById("list").innerHTML =
+      data.map(u => `
+        <tr>
+          <td>${u.id}</td>
+          <td>${u.name}</td>
+          <td>${u.email}</td>
+          <td>${u.class}</td>
+          <td>
+            <button onclick="deleteUser(${u.id})">Xóa</button>
+          </td>
+        </tr>
+      `).join("");
+
+  } catch (err) {
+    console.error("Lỗi load user:", err);
+    alert(err.message);
+  }
+}
+
+// thêm user
+async function addUser() {
+  const name = document.getElementById("name").value.trim();
+  const email = document.getElementById("email").value.trim();
+  const userClass = document.getElementById("class").value.trim();
+
+  if (!name || !email || !userClass) {
+    alert("Vui lòng nhập đầy đủ thông tin");
+    return;
+  }
+
+  try {
+    const res = await fetch(API + "/users", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name,
+        email,
+        class: userClass
+      })
+    });
+
+    const text = await res.text();
+    console.log("Response:", text);
+
+    if (!res.ok) {
+      alert("Lỗi server: " + text);
+      return;
+    }
+
+    alert("Thêm thành công!");
+
+    // clear input
+    document.getElementById("name").value = "";
+    document.getElementById("email").value = "";
+    document.getElementById("class").value = "";
+
+    loadUsers();
+
+  } catch (err) {
+    console.error("Lỗi fetch:", err);
+    alert("Không kết nối được backend");
+  }
+}
+
+// xóa user
+async function deleteUser(id) {
+  if (!confirm("Bạn có chắc muốn xóa?")) return;
+
+  await fetch(API + "/users/" + id, {
+    method: "DELETE"
+  });
+
+  loadUsers();
+}
+
+// load lần đầu
+loadUsers();
+</script>
+
+</body>
+</html>
